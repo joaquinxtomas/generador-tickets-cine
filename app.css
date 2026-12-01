@@ -533,6 +533,8 @@ input:focus-visible, select:focus-visible {
 .print-note__list { margin: 0; padding-left: 1.1em; }
 .print-note__list li { margin: 2px 0; }
 .print-note__foot { margin: var(--s2) 0 0; color: var(--ink-2); font-size: var(--fs-xs); }
+.print-note__webkit { display: none; }
+.webkit-print .print-note__webkit { display: block; }
 
 /* ---------- Letra chica ---------- */
 .fineprint {
@@ -691,6 +693,8 @@ input:focus-visible, select:focus-visible {
 
   .sheet__cell { position: relative; }
   .sheet__cell .ticket { box-shadow: none; }
+  /* Safari/iOS imprime la capa del efecto térmico sin transparencia (sale negra): sin ella. */
+  .webkit-print .ticket--thermal::after { display: none; }
 
   /* Troquelado: línea punteada gris claro sobre el borde del ticket (49 × 123 mm).
      Hilo de 0.15 mm centrado en el borde (±0.075 mm); guiones de 0.5 mm con huecos de 0.5 mm.

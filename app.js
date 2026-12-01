@@ -654,7 +654,14 @@
     });
   }
 
+  /* WebKit sin Blink (Safari en Mac y cualquier navegador de iPhone/iPad) imprime la capa
+     .ticket--thermal::after sin transparencia: el ticket sale negro. Ahí se imprime sin esa capa. */
+  function isWebKitPrint(ua) {
+    return /AppleWebKit/.test(ua) && !/Chrome\/|Chromium|Edg\//.test(ua);
+  }
+
   function init() {
+    if (isWebKitPrint(navigator.userAgent)) document.documentElement.classList.add('webkit-print');
     buildCinemaSelect();
     buildAdvanced();
     fillDatalists();

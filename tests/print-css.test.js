@@ -105,3 +105,9 @@ test('print: sin transform/scale/zoom sobre los tickets ni contenedores del áre
 test('print: el CSS del ticket no se toca desde app.css (sin override de .ticket en print)', () => {
   assert.doesNotMatch(print, /\.ticket\s*\{[^}]*(width|height|font-size|transform)/);
 });
+
+test('print: en Safari/iOS (html.webkit-print) se imprime sin la capa térmica, que sale negra', () => {
+  assert.match(print, /\.webkit-print \.ticket--thermal::after\s*\{\s*display:\s*none;?\s*\}/);
+  const js = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  assert.match(js, /classList\.add\('webkit-print'\)/);
+});
