@@ -32,7 +32,7 @@ def main():
     tag = lambda s: re.sub(r"</(script)", r"<\\/\1", s, flags=re.I)  # evita cerrar <script> antes de tiempo
     html = html.replace('<link rel="stylesheet" href="design/ticket.css">', "<style>\n" + inline_fonts(read("design/ticket.css")) + "\n</style>")
     html = html.replace('<link rel="stylesheet" href="app.css">', "<style>\n" + read("app.css") + "\n</style>")
-    for src in ("data/cinemas.js", "js/generator.js", "app.js"):
+    for src in ("data/cinemas.js", "js/generator.js", "js/sheet-layout.js", "js/pdf-export.js", "app.js"):
         html = html.replace(f'<script src="{src}"></script>', "<script>\n" + tag(read(src)) + "\n</script>")
     for leftover in ('href="design/', 'href="app.css"', 'src="data/', 'src="js/', 'src="app.js"'):
         assert leftover not in html, f"recurso sin embeber: {leftover}"

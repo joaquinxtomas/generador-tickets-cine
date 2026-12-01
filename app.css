@@ -112,7 +112,8 @@ body { min-height: 100vh; }
   color: var(--stage-ink);
 }
 
-@media (min-width: 960px) {
+/* Escritorio, o celular/tablet apaisado (alto corto): form a la izquierda y escenario fijo a la derecha. */
+@media (min-width: 960px), (orientation: landscape) and (min-width: 600px) and (max-height: 520px) {
   .layout {
     grid-template-columns: clamp(380px, 36vw, 500px) minmax(0, 1fr);
     align-items: start;
@@ -131,14 +132,6 @@ body { min-height: 100vh; }
 
 /* ---------- Encabezado ---------- */
 .masthead { margin-bottom: var(--s6); }
-.masthead__kicker {
-  margin: 0 0 var(--s2);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-}
 .masthead__title {
   margin: 0;
   font-family: var(--font-display);
@@ -195,6 +188,19 @@ select {
   color: var(--ink);
   font: inherit;
   font-size: var(--fs-md);   /* 16px: evita el zoom de iOS */
+}
+/* iOS Safari: date/time tienen un ancho intrínseco y un alto propio que desbordan la grilla. */
+input[type="date"],
+input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  max-width: 100%;
+  line-height: 1.4;
+}
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value {
+  min-height: 1.4em;
+  text-align: left;
 }
 input::placeholder { color: var(--ink-2); opacity: 0.75; }
 input:hover, select:hover { border-color: var(--ink-2); }
@@ -349,6 +355,7 @@ input:focus-visible, select:focus-visible {
 .form__submit .btn--primary { width: 100%; }
 
 .msg {
+  overflow-wrap: anywhere;
   min-height: 1.45em;
   margin: var(--s2) 0 0;
   font-size: var(--fs-sm);
@@ -394,6 +401,7 @@ input:focus-visible, select:focus-visible {
 }
 .advanced__note { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .advanced__status {
+  overflow-wrap: anywhere;
   flex-basis: 100%;
   margin: 0;
   min-height: 1.45em;
@@ -412,6 +420,8 @@ input:focus-visible, select:focus-visible {
   .adv-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 .adv-field { min-width: 0; }
+.adv-field--wide { grid-column: 1 / -1; }
+.adv-field label { overflow-wrap: anywhere; }
 .adv-field label {
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -439,8 +449,8 @@ input:focus-visible, select:focus-visible {
   border-top: 2px solid var(--ink);
 }
 .sheet-list__head .block__title { margin: 0; border-top: 0; padding-top: 0; }
-.sheet-list__head .btn--text { margin-right: calc(var(--s2) * -1); }
 .sheet-list__summary {
+  overflow-wrap: anywhere;
   margin: 0 0 var(--s3);
   font-size: var(--fs-sm);
   color: var(--ink-2);
@@ -495,7 +505,23 @@ input:focus-visible, select:focus-visible {
 
 /* ---------- Imprimir + nota ---------- */
 .print-box { margin-top: var(--s5); }
-.print-box .btn--secondary { width: 100%; }
+.print-box .btn { width: 100%; }
+.print-help {
+  margin: var(--s2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.pdf-status {
+  overflow-wrap: anywhere;
+  min-height: 1.45em;
+  margin: var(--s2) 0 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.pdf-status.msg--error { color: var(--danger); }
+.pdf-status.msg--ok { color: var(--ok); }
+.print-box .btn--secondary { margin-top: var(--s5); }
 .print-note {
   margin-top: var(--s3);
   padding: var(--s3) var(--s4);
@@ -568,11 +594,18 @@ input:focus-visible, select:focus-visible {
   min-height: 0;
   overflow: hidden;
 }
-@media (min-width: 960px) {
+@media (min-width: 960px), (orientation: landscape) and (min-width: 600px) and (max-height: 520px) {
   .stage__light {
     flex: 1 1 0;
     padding: var(--s6) var(--s6);
   }
+}
+
+/* Apaisado: poco alto, se achican los aires para que el ticket quede lo más grande posible. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 600px) {
+  .stage__light { padding: var(--s2) var(--s4); }
+  .stage__bar { padding-top: 0; padding-bottom: 0; }
+  .stage__scale { padding: 0 var(--gutter) var(--s2); }
 }
 
 .stage__scale {
@@ -596,6 +629,15 @@ input:focus-visible, select:focus-visible {
 .preview-ticket > .ticket {
   box-shadow: 0 1px 0 rgba(0, 0, 0, .35), 0 24px 48px -16px rgba(0, 0, 0, .75);
 }
+
+/* Área temporal donde html-to-image rasteriza cada ticket del PDF (js/pdf-export.js). Fuera de pantalla. */
+.pdf-stage {
+  position: fixed;
+  left: -20000px;
+  top: 0;
+  pointer-events: none;
+}
+.pdf-stage .ticket { box-shadow: none; }
 
 /* ==========================================================================
    Impresión: solo las hojas A4 (área #print-area). Grilla 3 × 2 de
@@ -641,6 +683,19 @@ input:focus-visible, select:focus-visible {
 
   .sheet__cell { position: relative; }
   .sheet__cell .ticket { box-shadow: none; }
+
+  /* Troquelado: línea punteada gris claro sobre el borde del ticket (49 × 123 mm).
+     Hilo de 0.15 mm centrado en el borde (±0.075 mm); guiones de 0.5 mm con huecos de 0.5 mm.
+     El SVG está en mm (viewBox = tamaño), así el patrón no depende del navegador. */
+  .sheet__cell::after {
+    content: "";
+    position: absolute;
+    inset: -0.2mm;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 49.4 123.4'%3E%3Crect x='0.2' y='0.2' width='49' height='123' fill='none' stroke='%23bdbdbd' stroke-width='0.15' stroke-dasharray='0.5 0.5'/%3E%3C/svg%3E") left top / 49.4mm 123.4mm no-repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 
   /* Marcas de corte: caen en la separación, nunca sobre el ticket. */
   .sheet__cell::before {

@@ -6,6 +6,8 @@
   'use strict';
 
   var G = window.TicketGen;
+  var SheetLayout = window.SheetLayout;
+  var TicketPdf = window.TicketPdf;
   var CINEMAS = (window.CINEMAS && window.CINEMAS.cinemas) || [];
   var STORAGE_KEY = 'tickets-cine.hoja.v1';
   var TICKETS_PER_SHEET = 6;
@@ -23,15 +25,15 @@
     { key: 'row', label: 'Fila', type: 'text', maxlength: 2 },
     { key: 'seat', label: 'Butaca', type: 'text', maxlength: 2 },
     { key: 'price', label: 'Precio', type: 'text', maxlength: 12, blurNormalize: true },
-    { key: 'payment', label: 'Medio de pago (línea del precio)', type: 'text', list: 'dl-payment', maxlength: 24 },
-    { key: 'promo', label: 'Línea de promo (grande)', type: 'text', list: 'dl-promo', maxlength: 15 },
-    { key: 'boc', label: 'BOC', type: 'text', maxlength: 19 },
+    { key: 'payment', label: 'Medio de pago (línea del precio)', type: 'text', list: 'dl-payment', maxlength: 24, wide: true },
+    { key: 'promo', label: 'Línea de promo (grande)', type: 'text', list: 'dl-promo', maxlength: 15, wide: true },
+    { key: 'boc', label: 'BOC', type: 'text', maxlength: 19, wide: true },
     { key: 'purchase_date', label: 'Fecha de compra', type: 'date' },
     { key: 'purchase_time', label: 'Hora de compra', type: 'time' },
     { key: 'trans', label: 'Trans', type: 'text', maxlength: 13 },
     { key: 'user_id', label: 'UserID', type: 'text', maxlength: 6 },
-    { key: 'cinema_name', label: 'Nombre del complejo (impreso)', type: 'text', maxlength: 24 },
-    { key: 'address', label: 'Dirección', type: 'text', maxlength: 32 },
+    { key: 'cinema_name', label: 'Nombre del complejo (impreso)', type: 'text', maxlength: 24, wide: true },
+    { key: 'address', label: 'Dirección', type: 'text', maxlength: 32, wide: true },
     { key: 'cuit', label: 'CUIT', type: 'text', maxlength: 13 },
     { key: 'incaa', label: 'COD INCAA', type: 'text', maxlength: 6 },
     { key: 'ce', label: 'CE', type: 'text', maxlength: 7 }
@@ -50,6 +52,8 @@
     thermal: $('#f-thermal'),
     free: $('#f-free'),
     add: $('#btn-add'),
+    pdf: $('#btn-pdf'),
+    pdfStatus: $('#pdf-status'),
     print: $('#btn-print'),
     clear: $('#btn-clear'),
     msg: $('#msg'),
@@ -262,7 +266,7 @@
   function buildAdvanced() {
     ADV.forEach(function (f) {
       var wrap = document.createElement('div');
-      wrap.className = 'adv-field';
+      wrap.className = 'adv-field' + (f.wide ? ' adv-field--wide' : '');
       wrap.dataset.field = f.key;
 
       var id = 'adv-' + f.key;
@@ -504,6 +508,50 @@
     thermalFontsReady().then(function () { window.print(); });
   }
 
+  /* ---------------- descargar PDF ---------------- */
+
+  var PDF_MSG_LIBS = 'Necesitás conexión para generar el PDF la primera vez. También podés usar Imprimir → Guardar como PDF.';
+  var PDF_MSG_FAIL = 'No se pudo generar el PDF. Probá de nuevo o usá Imprimir.';
+
+  // kind: '' (neutro), 'ok' o 'error'.
+  function setPdfStatus(text, kind) {
+    els.pdfStatus.textContent = text || '';
+    els.pdfStatus.className = 'pdf-status' + (kind === 'error' ? ' msg--error' : kind === 'ok' ? ' msg--ok' : '');
+  }
+
+  // Mismo criterio que imprimir: la lista de la hoja, o el ticket actual si la hoja está vacía.
+  function downloadPdf() {
+    var list = state.items.map(function (it) { return it.values; });
+    if (!list.length) {
+      if (!checkRequired()) return;
+      list = [currentValues(false)];
+    }
+    var label = els.pdf.textContent;
+    var name = SheetLayout.pdfFileName(new Date());
+    var pages = SheetLayout.pageCount(list.length);
+    els.pdf.disabled = true;
+    els.pdf.textContent = 'Generando PDF…';
+    setPdfStatus('');
+
+    thermalFontsReady().then(function () {
+      return TicketPdf.exportSheets(list, {
+        thermal: els.thermal.checked,
+        renderTicket: ticketHtml,
+        onProgress: function (done, all) { setPdfStatus('Generando PDF… ' + done + ' de ' + all + ' tickets.'); }
+      });
+    }).then(function (doc) {
+      return TicketPdf.deliver(doc, name);
+    }).then(function () {
+      setPdfStatus('PDF listo: ' + name + ', ' + pages + (pages === 1 ? ' hoja A4.' : ' hojas A4.'), 'ok');
+    }, function (err) {
+      setPdfStatus(err && err.code === 'LIBS' ? PDF_MSG_LIBS : PDF_MSG_FAIL, 'error');
+      if (window.console && console.error) console.error(err);
+    }).then(function () {
+      els.pdf.disabled = false;
+      els.pdf.textContent = label;
+    });
+  }
+
   /* ---------------- inicio ---------------- */
 
   function buildCinemaSelect() {
@@ -582,6 +630,7 @@
     });
 
     // #btn-add es type="submit": Enter en cualquier campo también agrega (ver 'submit' arriba).
+    els.pdf.addEventListener('click', downloadPdf);
     els.print.addEventListener('click', printSheet);
     els.clear.addEventListener('click', clearSheet);
 
@@ -591,7 +640,15 @@
     });
 
     var resizeTimer = null;
+    // En mobile la barra de direcciones del navegador cambia innerHeight al hacer scroll y dispara
+    // 'resize' sin que cambie el ancho: reescalar el ticket ahí lo haría saltar. Solo se recalcula
+    // si cambió el ancho (rotación, split-screen) o el alto cambió de verdad (> 120 px).
+    var lastW = window.innerWidth, lastH = window.innerHeight;
     window.addEventListener('resize', function () {
+      var w = window.innerWidth, h = window.innerHeight;
+      var sticky = window.getComputedStyle(els.previewFrame.parentElement.parentElement).position === 'sticky';
+      if (!sticky && w === lastW && Math.abs(h - lastH) < 120) return;
+      lastW = w; lastH = h;
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(layoutPreview, 80);
     });

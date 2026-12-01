@@ -44,7 +44,7 @@ async function load(opts) {
     w.localStorage.setItem('tickets-cine.hoja.v1', opts.seed);
   }
   // Ejecutar los scripts de la página en orden (como lo haría el navegador).
-  ['data/cinemas.js', 'js/generator.js', 'app.js'].forEach((f) => {
+  ['data/cinemas.js', 'js/generator.js', 'js/sheet-layout.js', 'js/pdf-export.js', 'app.js'].forEach((f) => {
     try {
       w.eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
     } catch (e) { errors.push(e); }

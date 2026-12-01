@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Talón espectador Cinemark: generador de recuerdos</title>
-<meta name="description" content="Armá talones de cine Cinemark como recuerdo coleccionable e imprimilos a tamaño real en hojas A4.">
+<title>Generador de tickets</title>
+<meta name="description" content="Armá el ticket impreso de tu función de cine y llevalo a tu colección.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
@@ -20,9 +20,8 @@
     <div class="desk">
 
       <header class="masthead">
-        <p class="masthead__kicker">Cinemark Argentina · de recuerdo</p>
-        <h1 class="masthead__title">Talón espectador</h1>
-        <p class="masthead__lede">Ya no te dan el ticket impreso. Armalo acá y llevalo a tu colección, a tamaño real.</p>
+        <h1 class="masthead__title">Generador de tickets</h1>
+        <p class="masthead__lede">Ya no te dan el ticket impreso. Armalo acá y llevalo a tu colección.</p>
       </header>
 
       <section class="block" aria-labelledby="h-form">
@@ -58,7 +57,7 @@
 
           <details id="adv" class="advanced">
             <summary>
-              <span class="advanced__label">Más datos del talón</span>
+              <span class="advanced__label">Más datos del ticket</span>
               <span class="advanced__hint">Sala, butaca, precio, BOC… se generan solos. Podés cambiarlos.</span>
             </summary>
             <div class="advanced__toolbar">
@@ -85,7 +84,11 @@
         <ol id="list" class="list"></ol>
 
         <div class="print-box">
-          <button type="button" id="btn-print" class="btn btn--secondary">Imprimir / Guardar PDF</button>
+          <button type="button" id="btn-pdf" class="btn btn--primary">Descargar PDF</button>
+          <p class="print-help">Para llevar a imprimir: pedí escala 100 % / tamaño real, en A4.</p>
+          <p id="pdf-status" class="pdf-status" role="status" aria-live="polite"></p>
+
+          <button type="button" id="btn-print" class="btn btn--secondary">Imprimir</button>
           <div class="print-note" id="print-note">
             <p class="print-note__lead">Para que salga a tamaño real, en el diálogo de impresión:</p>
             <ul class="print-note__list">
@@ -132,6 +135,8 @@
 
 <script src="data/cinemas.js"></script>
 <script src="js/generator.js"></script>
+<script src="js/sheet-layout.js"></script>
+<script src="js/pdf-export.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
