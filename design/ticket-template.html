@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket Cinemark — plantilla</title>
+<link rel="stylesheet" href="ticket.css">
+<style>
+  /* Solo para la vista previa de la plantilla */
+  body { margin: 0; padding: 8mm; background: #e9e7e3; font-family: system-ui, sans-serif; }
+  .preview { display: flex; gap: 8mm; align-items: flex-start; flex-wrap: wrap; }
+  .preview figure { margin: 0; }
+  .preview figcaption { font-size: 11px; color: #555; margin-top: 2mm; max-width: 49mm; }
+  @page { size: A4; margin: 10mm; }
+  @media print { body { background: none; padding: 0; } figcaption { display: none; } }
+</style>
+</head>
+<body>
+<div class="preview">
+
+<!-- ===================== Ejemplo 1: Caballito (datos reales) ===================== -->
+<figure>
+<article class="ticket ticket--thermal">
+  <section class="ticket__head">
+    <p class="t-line">TALON ESPECTADOR</p>
+    <p class="t-line" data-field="cinema_name">Caballito</p>
+    <div class="ticket__sala"><span class="t-x">SALA <span data-field="sala">4</span></span></div>
+    <p class="t-x ticket__title"><span data-field="title">MARTY SUPREMO</span> <span data-field="version">SUB</span></p>
+    <p class="t-x ticket__datetime"><span data-field="show_date">22/01/2026</span> <span data-field="show_time">19:40</span></p>
+    <div class="ticket__seat"><span class="t-x">FILA:<span data-field="row">06</span> BUT:<span data-field="seat">07</span></span></div>
+    <div class="ticket__step"></div>
+    <p class="t-line ticket__price"><span data-field="price">$00.00</span>-<span data-field="payment">Lect</span></p>
+  </section>
+  <div class="ticket__perf"></div>
+  <section class="ticket__stub">
+    <p class="t-line">BOC:</p>
+    <p class="t-line" data-field="boc">0249182601221CA0006</p>
+    <p class="t-line">Trans:<span data-field="trans">02837306/0002</span></p>
+    <p class="t-line"><span data-field="purchase_date">22/01/2026</span> <span data-field="purchase_time">19:28</span></p>
+    <p class="t-line">UserID: <span data-field="user_id">2936</span></p>
+    <p class="t-x ticket__promo" data-field="promo">cine fan</p>
+    <p class="t-line" data-field="address">AV. La Plata 96 CAB</p>
+    <p class="t-line">CUIT: <span data-field="cuit">30-68730712-3</span></p>
+    <p class="t-line">COD:INCAA <span data-field="incaa">024918</span></p>
+    <p class="t-line">CE: <span data-field="ce">600-416</span></p>
+  </section>
+</article>
+<figcaption>Caballito — con <code>.ticket--thermal</code></figcaption>
+</figure>
+
+<!-- ===================== Ejemplo 2: título largo (2 líneas) ===================== -->
+<figure>
+<article class="ticket ticket--thermal">
+  <section class="ticket__head">
+    <p class="t-line">TALON ESPECTADOR</p>
+    <p class="t-line" data-field="cinema_name">Palermo</p>
+    <div class="ticket__sala"><span class="t-x">SALA <span data-field="sala">10</span></span></div>
+    <p class="t-x ticket__title"><span data-field="title">AMANECER EN LA COSECHA</span> <span data-field="version">CAS 2D</span></p>
+    <p class="t-x ticket__datetime"><span data-field="show_date">23/11/2026</span> <span data-field="show_time">17:10</span></p>
+    <div class="ticket__seat"><span class="t-x">FILA:<span data-field="row">J</span> BUT:<span data-field="seat">09</span></span></div>
+    <div class="ticket__step"></div>
+    <p class="t-line ticket__price"><span data-field="price">$22800.00</span>-<span data-field="payment">MercPago</span></p>
+  </section>
+  <div class="ticket__perf"></div>
+  <section class="ticket__stub">
+    <p class="t-line">BOC:</p>
+    <p class="t-line" data-field="boc">0251782511231PA0006</p>
+    <p class="t-line">Trans:<span data-field="trans">18929600/2345</span></p>
+    <p class="t-line"><span data-field="purchase_date">23/11/2026</span> <span data-field="purchase_time">16:54</span></p>
+    <p class="t-line">UserID: <span data-field="user_id">3263</span></p>
+    <p class="t-x ticket__promo" data-field="promo">lunes</p>
+    <p class="t-line" data-field="address">Beruti 3399 CABA</p>
+    <p class="t-line">CUIT: <span data-field="cuit">30-68730712-3</span></p>
+    <p class="t-line">COD:INCAA <span data-field="incaa">025178</span></p>
+    <p class="t-line">CE: <span data-field="ce">600-586</span></p>
+  </section>
+</article>
+<figcaption>Título de 2 líneas (24 col/línea, máx. 2) — con <code>.ticket--thermal</code></figcaption>
+</figure>
+
+<!-- ===================== Ejemplo 3: Caballito, negro limpio ===================== -->
+<figure>
+<article class="ticket">
+  <section class="ticket__head">
+    <p class="t-line">TALON ESPECTADOR</p>
+    <p class="t-line" data-field="cinema_name">Caballito</p>
+    <div class="ticket__sala"><span class="t-x">SALA <span data-field="sala">4</span></span></div>
+    <p class="t-x ticket__title"><span data-field="title">MARTY SUPREMO</span> <span data-field="version">SUB</span></p>
+    <p class="t-x ticket__datetime"><span data-field="show_date">22/01/2026</span> <span data-field="show_time">19:40</span></p>
+    <div class="ticket__seat"><span class="t-x">FILA:<span data-field="row">06</span> BUT:<span data-field="seat">07</span></span></div>
+    <div class="ticket__step"></div>
+    <p class="t-line ticket__price"><span data-field="price">$00.00</span>-<span data-field="payment">Lect</span></p>
+  </section>
+  <div class="ticket__perf"></div>
+  <section class="ticket__stub">
+    <p class="t-line">BOC:</p>
+    <p class="t-line" data-field="boc">0249182601221CA0006</p>
+    <p class="t-line">Trans:<span data-field="trans">02837306/0002</span></p>
+    <p class="t-line"><span data-field="purchase_date">22/01/2026</span> <span data-field="purchase_time">19:28</span></p>
+    <p class="t-line">UserID: <span data-field="user_id">2936</span></p>
+    <p class="t-x ticket__promo" data-field="promo">cine fan</p>
+    <p class="t-line" data-field="address">AV. La Plata 96 CAB</p>
+    <p class="t-line">CUIT: <span data-field="cuit">30-68730712-3</span></p>
+    <p class="t-line">COD:INCAA <span data-field="incaa">024918</span></p>
+    <p class="t-line">CE: <span data-field="ce">600-416</span></p>
+  </section>
+</article>
+<figcaption>Caballito — sin efecto (negro limpio)</figcaption>
+</figure>
+
+</div>
+</body>
+</html>

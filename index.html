@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Talón espectador Cinemark: generador de recuerdos</title>
+<meta name="description" content="Armá talones de cine Cinemark como recuerdo coleccionable e imprimilos a tamaño real en hojas A4.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="design/ticket.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+
+  <main class="layout">
+
+    <div class="desk">
+
+      <header class="masthead">
+        <p class="masthead__kicker">Cinemark Argentina · de recuerdo</p>
+        <h1 class="masthead__title">Talón espectador</h1>
+        <p class="masthead__lede">Ya no te dan el ticket impreso. Armalo acá y llevalo a tu colección, a tamaño real.</p>
+      </header>
+
+      <section class="block" aria-labelledby="h-form">
+        <h2 id="h-form" class="block__title">La función</h2>
+
+        <form id="ticket-form" class="form" autocomplete="off" novalidate>
+          <div class="field field--lead">
+            <label for="f-movie">Película</label>
+            <input id="f-movie" name="movie" type="text" maxlength="80" placeholder="Marty Supremo" required aria-describedby="msg">
+          </div>
+
+          <div class="field">
+            <label for="f-cinema">Cine</label>
+            <select id="f-cinema" name="cinema" required aria-describedby="msg"></select>
+          </div>
+
+          <div class="row2">
+            <div class="field">
+              <label for="f-date">Fecha</label>
+              <input id="f-date" name="date" type="date" required aria-describedby="msg">
+            </div>
+            <div class="field">
+              <label for="f-time">Hora</label>
+              <input id="f-time" name="time" type="time" required aria-describedby="msg">
+            </div>
+          </div>
+
+          <div class="switch-row">
+            <input id="f-free" class="switch" type="checkbox" role="switch" aria-describedby="f-free-help">
+            <label for="f-free" class="switch-row__label">Entrada sin cargo</label>
+            <p id="f-free-help" class="switch-row__help">Suscripción, invitación o promo: imprime <span class="mono-note">$00.00-Lect</span>.</p>
+          </div>
+
+          <details id="adv" class="advanced">
+            <summary>
+              <span class="advanced__label">Más datos del talón</span>
+              <span class="advanced__hint">Sala, butaca, precio, BOC… se generan solos. Podés cambiarlos.</span>
+            </summary>
+            <div class="advanced__toolbar">
+              <button type="button" id="btn-regen" class="btn btn--quiet">Sortear de nuevo</button>
+              <p class="advanced__note">Borra lo que editaste a mano.</p>
+              <p id="adv-status" class="advanced__status" role="status"></p>
+            </div>
+            <div id="adv-grid" class="adv-grid"></div>
+          </details>
+
+          <div class="form__submit">
+            <button type="submit" id="btn-add" class="btn btn--primary">Agregar a la hoja</button>
+            <p id="msg" class="msg" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </section>
+
+      <section class="block sheet-list" aria-labelledby="h-list">
+        <div class="sheet-list__head">
+          <h2 id="h-list" class="block__title">Hoja A4</h2>
+          <button type="button" id="btn-clear" class="btn btn--text" hidden>Vaciar hoja</button>
+        </div>
+        <p id="list-summary" class="sheet-list__summary"></p>
+        <ol id="list" class="list"></ol>
+
+        <div class="print-box">
+          <button type="button" id="btn-print" class="btn btn--secondary">Imprimir / Guardar PDF</button>
+          <div class="print-note" id="print-note">
+            <p class="print-note__lead">Para que salga a tamaño real, en el diálogo de impresión:</p>
+            <ul class="print-note__list">
+              <li>Escala <strong>100 %</strong> / <strong>Tamaño real</strong> (nunca "Ajustar")</li>
+              <li>Márgenes: <strong>ninguno</strong></li>
+              <li><strong>Gráficos de fondo</strong>: activado</li>
+            </ul>
+            <p class="print-note__foot">Entran 6 por hoja. Si la hoja está vacía, se imprime el ticket de la vista previa.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="fineprint">
+        <p>Recuerdo ficticio: no es un ticket válido y no sirve como entrada. Cinemark es marca de sus titulares; este proyecto no tiene relación con la empresa.</p>
+      </footer>
+
+    </div>
+
+    <aside class="stage" aria-labelledby="h-prev">
+      <div class="stage__bar">
+        <h2 id="h-prev" class="stage__title">Vista previa</h2>
+        <label class="stage__toggle">
+          <input id="f-thermal" class="switch switch--on-dark" type="checkbox" role="switch" checked>
+          <span>Efecto térmico</span>
+        </label>
+      </div>
+      <div class="stage__light">
+        <div id="preview-frame" class="preview-frame">
+          <div id="preview-ticket" class="preview-ticket"></div>
+        </div>
+      </div>
+      <p class="stage__scale" id="preview-scale">Tamaño real: 49 × 123 mm</p>
+    </aside>
+
+  </main>
+
+</div>
+
+<datalist id="dl-payment"></datalist>
+<datalist id="dl-promo"></datalist>
+
+<!-- Área de impresión: solo visible con window.print() -->
+<div id="print-area" aria-hidden="true"></div>
+
+<script src="data/cinemas.js"></script>
+<script src="js/generator.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

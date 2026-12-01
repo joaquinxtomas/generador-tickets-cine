@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoja A4 — tickets</title>
+<link rel="stylesheet" href="ticket.css">
+<style>
+  /* ------------------------------------------------------------------
+     Hoja A4 vertical: 3 columnas × 2 filas = 6 tickets de 49 × 123 mm.
+     Cálculo (área útil con margen seguro 8 mm: 194 × 281 mm):
+       ancho : 4×49 = 196 > 194  → máx. 3 columnas (3×49 + 2×6 = 159 mm)
+       alto  : 3×123 = 369 > 281 → máx. 2 filas    (2×123 + 1×6 = 252 mm)
+     El bloque se centra: márgenes reales 25.5 mm (lados) y 22.5 mm (arriba/abajo).
+     Imprimir al 100 % / "Tamaño real", sin "Ajustar a la página".
+     ------------------------------------------------------------------ */
+  @page { size: A4 portrait; margin: 0; }
+
+  :root {
+    --sheet-w: 210mm;
+    --sheet-h: 297mm;
+    --sheet-cols: 3;
+    --sheet-rows: 2;
+    --sheet-gap: 6mm;          /* separación entre tickets (aloja las marcas) */
+  }
+
+  html, body { margin: 0; padding: 0; }
+  body { background: #d9d6d0; }
+
+  .sheet {
+    box-sizing: border-box;
+    width: var(--sheet-w);
+    height: var(--sheet-h);
+    margin: 10mm auto;
+    background: #fff;
+    display: grid;
+    grid-template-columns: repeat(var(--sheet-cols), 49mm);
+    grid-template-rows: repeat(var(--sheet-rows), auto);
+    gap: var(--sheet-gap);
+    place-content: center;
+    box-shadow: 0 2mm 8mm rgba(0,0,0,.18);
+    overflow: hidden;
+  }
+
+  .sheet__cell { position: relative; }
+  .sheet__cell .ticket { box-shadow: none; }   /* sin borde visible en el ticket */
+
+  /* Marcas de corte: 2 trazos por esquina (3 mm de largo, a 1 mm de la
+     esquina, 0.12 mm de grosor), dibujados como SVG vectorial en un
+     pseudo-elemento que desborda 4 mm el ticket. Quedan en la separación,
+     nunca sobre el ticket. */
+  .sheet__cell::before {
+    content: "";
+    position: absolute;
+    inset: -4mm;
+    pointer-events: none;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4.5 4.5'%3E%3Cg stroke='%23000' stroke-width='0.12' fill='none'%3E%3Cline x1='0' y1='4' x2='3' y2='4'/%3E%3Cline x1='4' y1='0' x2='4' y2='3'/%3E%3C/g%3E%3C/svg%3E") left top / 4.5mm 4.5mm no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4.5 4.5'%3E%3Cg stroke='%23000' stroke-width='0.12' fill='none'%3E%3Cline x1='1.5' y1='4' x2='4.5' y2='4'/%3E%3Cline x1='0.5' y1='0' x2='0.5' y2='3'/%3E%3C/g%3E%3C/svg%3E") right top / 4.5mm 4.5mm no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4.5 4.5'%3E%3Cg stroke='%23000' stroke-width='0.12' fill='none'%3E%3Cline x1='0' y1='0.5' x2='3' y2='0.5'/%3E%3Cline x1='4' y1='1.5' x2='4' y2='4.5'/%3E%3C/g%3E%3C/svg%3E") left bottom / 4.5mm 4.5mm no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4.5 4.5'%3E%3Cg stroke='%23000' stroke-width='0.12' fill='none'%3E%3Cline x1='1.5' y1='0.5' x2='4.5' y2='0.5'/%3E%3Cline x1='0.5' y1='1.5' x2='0.5' y2='4.5'/%3E%3C/g%3E%3C/svg%3E") right bottom / 4.5mm 4.5mm no-repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  @media print {
+    body { background: none; }
+    .sheet { margin: 0; box-shadow: none; break-after: page; }
+    .sheet:last-child { break-after: auto; }
+  }
+</style>
+</head>
+<body>
+  <main class="sheet">
+    <div class="sheet__cell">
+      <article class="ticket ticket--thermal">
+        <section class="ticket__head">
+          <p class="t-line">TALON ESPECTADOR</p>
+          <p class="t-line" data-field="cinema_name">Caballito</p>
+          <div class="ticket__sala"><span class="t-x">SALA <span data-field="sala">4</span></span></div>
+          <p class="t-x ticket__title"><span data-field="title">MARTY SUPREMO</span> <span data-field="version">SUB</span></p>
+          <p class="t-x ticket__datetime"><span data-field="show_date">22/01/2026</span> <span data-field="show_time">19:40</span></p>
+          <div class="ticket__seat"><span class="t-x">FILA:<span data-field="row">06</span> BUT:<span data-field="seat">07</span></span></div>
+          <div class="ticket__step"></div>
+          <p class="t-line ticket__price"><span data-field="price">$00.00</span>-<span data-field="payment">Lect</span></p>
+        </section>
+        <div class="ticket__perf"></div>
+        <section class="ticket__stub">
+          <p class="t-line">BOC:</p>
+          <p class="t-line" data-field="boc">0249182601221CA0006</p>
+          <p class="t-line">Trans:<span data-field="trans">02837306/0002</span></p>
+          <p class="t-line"><span data-field="purchase_date">22/01/2026</span> <span data-field="purchase_time">19:28</span></p>
+          <p class="t-line">UserID: <span data-field="user_id">2936</span></p>
+          <p class="t-x ticket__promo" data-field="promo">cine fan</p>
+          <p class="t-line" data-field="address">AV. La Plata 96 CAB</p>
+          <p class="t-line">CUIT: <span data-field="cuit">30-68730712-3</span></p>
+          <p class="t-line">COD:INCAA <span data-field="incaa">024918</span></p>
+          <p class="t-line">CE: <span data-field="ce">600-416</span></p>
+        </section>
+      </article>
+    </div>
+    <div class="sheet__cell">
+      <article class="ticket ticket--thermal">
+        <section class="ticket__head">
+          <p class="t-line">TALON ESPECTADOR</p>
+          <p class="t-line" data-field="cinema_name">Palermo</p>
+          <div class="ticket__sala"><span class="t-x">SALA <span data-field="sala">10</span></span></div>
+          <p class="t-x ticket__title"><span data-field="title">AMANECER EN LA COSECHA</span> <span data-field="version">CAS 2D</span></p>
+          <p class="t-x ticket__datetime"><span data-field="show_date">23/11/2026</span> <span data-field="show_time">17:10</span></p>
+          <div class="ticket__seat"><span class="t-x">FILA:<span data-field="row">J</span> BUT:<span data-field="seat">09</span></span></div>
+          <div class="ticket__step"></div>
+          <p class="t-line ticket__price"><span data-field="price">$22800.00</span>-<span data-field="payment">MercPago</span></p>
+        </section>
+        <div class="ticket__perf"></div>
+        <section class="ticket__stub">
+          <p class="t-line">BOC:</p>
+          <p class="t-line" data-field="boc">0251782511231PA0006</p>
+          <p class="t-line">Trans:<span data-field="trans">18929600/2345</span></p>
+          <p class="t-line"><span data-field="purchase_date">23/11/2026</span> <span data-field="purchase_time">16:54</span></p>
+          <p class="t-line">UserID: <span data-field="user_id">3263</span></p>
+          <p class="t-x ticket__promo" data-field="promo">lunes</p>
+          <p class="t-line" data-field="address">Beruti 3399 CABA</p>
+          <p class="t-line">CUIT: <span data-field="cuit">30-68730712-3</span></p>
+          <p class="t-line">COD:INCAA <span data-field="incaa">025178</span></p>
+          <p class="t-line">CE: <span data-field="ce">600-586</span></p>
+        </section>
+      </article>
+    </div>
+    <div class="sheet__cell">
+      <article class="ticket ticket--thermal">
+        <section class="ticket__head">
+          <p class="t-line">TALON ESPECTADOR</p>
+          <p class="t-line" data-field="cinema_name">Caballito</p>
+          <div class="ticket__sala"><span class="t-x">SALA <span data-field="sala">4</span></span></div>
+          <p class="t-x ticket__title"><span data-field="title">MARTY SUPREMO</span> <span data-field="version">SUB</span></p>
+          <p class="t-x ticket__datetime"><span data-field="show_date">22/01/2026</span> <span data-field="show_time">19:40</span></p>
+          <div class="ticket__seat"><span class="t-x">FILA:<span data-field="row">06</span> BUT:<span data-field="seat">07</span></span></div>
+          <div class="ticket__step"></div>
+          <p class="t-line ticket__price"><span data-field="price">$00.00</span>-<span data-field="payment">Lect</span></p>
+        </section>
+        <div class="ticket__perf"></div>
+        <section class="ticket__stub">
+          <p class="t-line">BOC:</p>
+          <p class="t-line" data-field="boc">0249182601221CA0006</p>
+          <p class="t-line">Trans:<span data-field="trans">02837306/0002</span></p>
+          <p class="t-line"><span data-field="purchase_date">22/01/2026</span> <span data-field="purchase_time">19:28</span></p>
+          <p class="t-line">UserID: <span data-field="user_id">2936</span></p>
+          <p class="t-x ticket__promo" data-field="promo">cine fan</p>
+          <p class="t-line" data-field="address">AV. La Plata 96 CAB</p>
+          <p class="t-line">CUIT: <span data-field="cuit">30-68730712-3</span></p>
+          <p class="t-line">COD:INCAA <span data-field="incaa">024918</span></p>
+          <p class="t-line">CE: <span data-field="ce">600-416</span></p>
+        </section>
+      </article>
+    </div>
+    <div class="sheet__cell">
+      <article class="ticket ticket--thermal">
+        <section class="ticket__head">
+          <p class="t-line">TALON ESPECTADOR</p>
+          <p class="t-line" data-field="cinema_name">Palermo</p>
+          <div class="ticket__sala"><span class="t-x">SALA <span data-field="sala">10</span></span></div>
+          <p class="t-x ticket__title"><span data-field="title">AMANECER EN LA COSECHA</span> <span data-field="version">CAS 2D</span></p>
+          <p class="t-x ticket__datetime"><span data-field="show_date">23/11/2026</span> <span data-field="show_time">17:10</span></p>
+          <div class="ticket__seat"><span class="t-x">FILA:<span data-field="row">J</span> BUT:<span data-field="seat">09</span></span></div>
+          <div class="ticket__step"></div>
+          <p class="t-line ticket__price"><span data-field="price">$22800.00</span>-<span data-field="payment">MercPago</span></p>
+        </section>
+        <div class="ticket__perf"></div>
+        <section class="ticket__stub">
+          <p class="t-line">BOC:</p>
+          <p class="t-line" data-field="boc">0251782511231PA0006</p>
+          <p class="t-line">Trans:<span data-field="trans">18929600/2345</span></p>
+          <p class="t-line"><span data-field="purchase_date">23/11/2026</span> <span data-field="purchase_time">16:54</span></p>
+          <p class="t-line">UserID: <span data-field="user_id">3263</span></p>
+          <p class="t-x ticket__promo" data-field="promo">lunes</p>
+          <p class="t-line" data-field="address">Beruti 3399 CABA</p>
+          <p class="t-line">CUIT: <span data-field="cuit">30-68730712-3</span></p>
+          <p class="t-line">COD:INCAA <span data-field="incaa">025178</span></p>
+          <p class="t-line">CE: <span data-field="ce">600-586</span></p>
+        </section>
+      </article>
+    </div>
+    <div class="sheet__cell">
+      <article class="ticket ticket--thermal">
+        <section class="ticket__head">
+          <p class="t-line">TALON ESPECTADOR</p>
+          <p class="t-line" data-field="cinema_name">Caballito</p>
+          <div class="ticket__sala"><span class="t-x">SALA <span data-field="sala">4</span></span></div>
+          <p class="t-x ticket__title"><span data-field="title">MARTY SUPREMO</span> <span data-field="version">SUB</span></p>
+          <p class="t-x ticket__datetime"><span data-field="show_date">22/01/2026</span> <span data-field="show_time">19:40</span></p>
+          <div class="ticket__seat"><span class="t-x">FILA:<span data-field="row">06</span> BUT:<span data-field="seat">07</span></span></div>
+          <div class="ticket__step"></div>
+          <p class="t-line ticket__price"><span data-field="price">$00.00</span>-<span data-field="payment">Lect</span></p>
+        </section>
+        <div class="ticket__perf"></div>
+        <section class="ticket__stub">
+          <p class="t-line">BOC:</p>
+          <p class="t-line" data-field="boc">0249182601221CA0006</p>
+          <p class="t-line">Trans:<span data-field="trans">02837306/0002</span></p>
+          <p class="t-line"><span data-field="purchase_date">22/01/2026</span> <span data-field="purchase_time">19:28</span></p>
+          <p class="t-line">UserID: <span data-field="user_id">2936</span></p>
+          <p class="t-x ticket__promo" data-field="promo">cine fan</p>
+          <p class="t-line" data-field="address">AV. La Plata 96 CAB</p>
+          <p class="t-line">CUIT: <span data-field="cuit">30-68730712-3</span></p>
+          <p class="t-line">COD:INCAA <span data-field="incaa">024918</span></p>
+          <p class="t-line">CE: <span data-field="ce">600-416</span></p>
+        </section>
+      </article>
+    </div>
+    <div class="sheet__cell">
+      <article class="ticket ticket--thermal">
+        <section class="ticket__head">
+          <p class="t-line">TALON ESPECTADOR</p>
+          <p class="t-line" data-field="cinema_name">Palermo</p>
+          <div class="ticket__sala"><span class="t-x">SALA <span data-field="sala">10</span></span></div>
+          <p class="t-x ticket__title"><span data-field="title">AMANECER EN LA COSECHA</span> <span data-field="version">CAS 2D</span></p>
+          <p class="t-x ticket__datetime"><span data-field="show_date">23/11/2026</span> <span data-field="show_time">17:10</span></p>
+          <div class="ticket__seat"><span class="t-x">FILA:<span data-field="row">J</span> BUT:<span data-field="seat">09</span></span></div>
+          <div class="ticket__step"></div>
+          <p class="t-line ticket__price"><span data-field="price">$22800.00</span>-<span data-field="payment">MercPago</span></p>
+        </section>
+        <div class="ticket__perf"></div>
+        <section class="ticket__stub">
+          <p class="t-line">BOC:</p>
+          <p class="t-line" data-field="boc">0251782511231PA0006</p>
+          <p class="t-line">Trans:<span data-field="trans">18929600/2345</span></p>
+          <p class="t-line"><span data-field="purchase_date">23/11/2026</span> <span data-field="purchase_time">16:54</span></p>
+          <p class="t-line">UserID: <span data-field="user_id">3263</span></p>
+          <p class="t-x ticket__promo" data-field="promo">lunes</p>
+          <p class="t-line" data-field="address">Beruti 3399 CABA</p>
+          <p class="t-line">CUIT: <span data-field="cuit">30-68730712-3</span></p>
+          <p class="t-line">COD:INCAA <span data-field="incaa">025178</span></p>
+          <p class="t-line">CE: <span data-field="ce">600-586</span></p>
+        </section>
+      </article>
+    </div>
+  </main>
+</body>
+</html>
