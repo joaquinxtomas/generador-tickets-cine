@@ -2,3 +2,4 @@ node_modules/
 .claude/
 # Captura de terceros (contiene datos de navegación de otra persona): no se publica
 referencia-hoyts-canva.webp
+dist/

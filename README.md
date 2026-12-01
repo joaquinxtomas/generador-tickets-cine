@@ -72,3 +72,11 @@ npm test
 ```
 
 Sin jsdom, los tests de interfaz se saltean y el resto corre igual. También podés apuntar a una instalación existente con `JSDOM_PATH=/ruta/a/node_modules/jsdom npm test`.
+
+## Un solo archivo
+
+```bash
+python3 tools/build_single.py
+```
+
+Genera `dist/tickets-cine.html` con CSS, JS, datos y fuentes del ticket embebidos, para abrirlo en el celular o compartirlo.
