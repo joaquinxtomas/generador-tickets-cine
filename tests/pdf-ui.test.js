@@ -26,6 +26,8 @@ async function load(opts) {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/<link[^>]+>/g, '');
   const dom = new JSDOM(html, { url: 'http://localhost/', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc });
   const w = dom.window;
+  // jsdom se presenta como AppleWebKit: por defecto se simula Chrome (opts.ua para Safari/iOS).
+  Object.defineProperty(w.navigator, 'userAgent', { configurable: true, value: opts.ua || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' });
   const log = { images: [], pages: 1, lines: 0, toCanvas: [], shares: [], downloads: [], opened: [] };
   w.print = () => { w.__printed = (w.__printed || 0) + 1; };
   w.confirm = () => true;
@@ -224,4 +226,49 @@ test('UI: el kicker del encabezado se eliminó y el título es "Generador de tic
   assert.equal(d.title, 'Generador de tickets');
   assert.doesNotMatch(q(d, 'meta[name="description"]').getAttribute('content'), /Cinemark/);
   assert.match(q(d, '.masthead__lede').textContent, /Ya no te dan el ticket impreso/);
+});
+
+const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+
+async function waitPrinted(w) {
+  for (let i = 0; i < 500; i++) { await tick(); if (w.__printed) return; }
+  throw new Error('no se imprimió');
+}
+
+test('Imprimir en Safari/iOS con efecto térmico: cada ticket va como imagen y después window.print', { skip }, async () => {
+  const { w, d, log } = await load({ ua: IPHONE_UA });
+  assert.ok(d.documentElement.classList.contains('webkit-print'));
+  await addTickets(w, d, 7);
+  q(d, '#btn-print').click();
+  await waitPrinted(w);
+  assert.equal(log.toCanvas.length, 8, '7 tickets + 1 de calentamiento');
+  assert.ok(log.toCanvas.every((c) => c.thermal));
+  const cells = d.querySelectorAll('#print-area .sheet__cell');
+  assert.equal(cells.length, 7);
+  cells.forEach((c) => {
+    assert.equal(c.querySelectorAll('img.ticket-img').length, 1);
+    assert.equal(c.querySelectorAll('.ticket').length, 0);
+  });
+  assert.equal(d.querySelectorAll('#print-area .sheet').length, 2);
+  assert.equal(q(d, '#btn-print').disabled, false);
+  assert.equal(q(d, '#btn-print').textContent, 'Imprimir');
+});
+
+test('Imprimir en Safari/iOS: sin efecto térmico no rasteriza; sin conexión imprime igual sin el efecto', { skip }, async () => {
+  let { w, d, log } = await load({ ua: IPHONE_UA });
+  await addTickets(w, d, 1);
+  q(d, '#f-thermal').checked = false;
+  fire(w, q(d, '#f-thermal'), 'change');
+  q(d, '#btn-print').click();
+  await waitPrinted(w);
+  assert.equal(log.toCanvas.length, 0);
+  assert.equal(d.querySelectorAll('#print-area .ticket').length, 1);
+
+  ({ w, d, log } = await load({ ua: IPHONE_UA }));
+  w.TicketPdf.rasterTickets = () => { const e = new Error('x'); e.code = 'LIBS'; return Promise.reject(e); };
+  await addTickets(w, d, 1);
+  q(d, '#btn-print').click();
+  await waitPrinted(w);
+  assert.equal(d.querySelectorAll('#print-area .ticket').length, 1, 'queda el ticket HTML (sin capa térmica por CSS)');
+  assert.match(q(d, '#pdf-status').textContent, /Sin conexión/);
 });

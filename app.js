@@ -504,8 +504,44 @@
       if (!checkRequired()) return;
       list = [currentValues(false)];
     }
-    els.printArea.innerHTML = sheetsHtml(list, els.thermal.checked);
-    thermalFontsReady().then(function () { window.print(); });
+    var thermal = els.thermal.checked;
+    els.printArea.innerHTML = sheetsHtml(list, thermal);
+    if (!(thermal && webkitPrint)) {
+      thermalFontsReady().then(function () { window.print(); });
+      return;
+    }
+    // Safari/iOS: cada ticket se imprime como imagen para conservar el efecto térmico.
+    // Si no se puede (sin conexión), se imprime sin el efecto (ver .webkit-print en app.css).
+    var label = els.print.textContent;
+    els.print.disabled = true;
+    els.print.textContent = 'Preparando…';
+    thermalFontsReady().then(function () {
+      return TicketPdf.rasterTickets(list, {
+        thermal: true,
+        renderTicket: ticketHtml,
+        onProgress: function (done, all) { setPdfStatus('Preparando impresión… ' + done + ' de ' + all + ' tickets.'); }
+      });
+    }).then(function (urls) {
+      var cells = els.printArea.querySelectorAll('.sheet__cell');
+      var loads = urls.map(function (url, i) {
+        var img = new Image();
+        img.className = 'ticket-img';
+        img.alt = '';
+        img.src = url;
+        cells[i].innerHTML = '';
+        cells[i].appendChild(img);
+        return img.decode ? img.decode().catch(function () {}) : Promise.resolve();
+      });
+      setPdfStatus('');
+      return Promise.all(loads);
+    }, function (err) {
+      setPdfStatus('Sin conexión: se imprime sin el efecto térmico.', 'error');
+      if (window.console && console.error) console.error(err);
+    }).then(function () {
+      els.print.disabled = false;
+      els.print.textContent = label;
+      window.print();
+    });
   }
 
   /* ---------------- descargar PDF ---------------- */
@@ -660,8 +696,11 @@
     return /AppleWebKit/.test(ua) && !/Chrome\/|Chromium|Edg\//.test(ua);
   }
 
+  var webkitPrint = false;
+
   function init() {
-    if (isWebKitPrint(navigator.userAgent)) document.documentElement.classList.add('webkit-print');
+    webkitPrint = isWebKitPrint(navigator.userAgent);
+    if (webkitPrint) document.documentElement.classList.add('webkit-print');
     buildCinemaSelect();
     buildAdvanced();
     fillDatalists();

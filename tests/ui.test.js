@@ -31,6 +31,8 @@ async function load(opts) {
     virtualConsole
   });
   const w = dom.window;
+  // jsdom se presenta como AppleWebKit: por defecto se simula Chrome (opts.ua para Safari/iOS).
+  Object.defineProperty(w.navigator, 'userAgent', { configurable: true, value: opts.ua || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' });
   if (w.document.readyState === 'loading') await new Promise((r) => w.document.addEventListener('DOMContentLoaded', r));
   w.print = () => { w.__printed = (w.__printed || 0) + 1; };
   w.confirm = () => true;

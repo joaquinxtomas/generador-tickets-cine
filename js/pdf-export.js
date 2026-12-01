@@ -155,6 +155,35 @@
     });
   }
 
+  /* Rasteriza cada ticket a una imagen (data URL), como en el PDF. Lo usa Imprimir en Safari/iOS,
+     que imprime la capa del efecto térmico sin transparencia: una imagen sale siempre bien.
+     Mismas opciones que exportSheets (renderTicket, thermal, onProgress). */
+  function rasterTickets(list, opts) {
+    opts = opts || {};
+    return ensureLibs().then(function () {
+      var stage = document.createElement('div');
+      stage.className = 'pdf-stage';
+      stage.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(stage);
+
+      var state = { warm: false };
+      var urls = [];
+      var chain = Promise.resolve();
+      list.forEach(function (values, i) {
+        chain = chain.then(function () {
+          stage.innerHTML = opts.renderTicket(values, !!opts.thermal);
+          return rasterize(stage.querySelector('.ticket'), state);
+        }).then(function (url) {
+          urls.push(url);
+          if (opts.onProgress) opts.onProgress(i + 1, list.length);
+        });
+      });
+
+      function cleanup() { if (stage.parentNode) stage.parentNode.removeChild(stage); }
+      return chain.then(function () { cleanup(); return urls; }, function (err) { cleanup(); throw err; });
+    });
+  }
+
   function downloadBlob(blob, name) {
     var url = URL.createObjectURL(blob);
     function revokeLater() { setTimeout(function () { URL.revokeObjectURL(url); }, 60000); }
@@ -185,6 +214,7 @@
     DPI: DPI,
     ensureLibs: ensureLibs,
     exportSheets: exportSheets,
+    rasterTickets: rasterTickets,
     deliver: deliver,
     downloadBlob: downloadBlob
   };

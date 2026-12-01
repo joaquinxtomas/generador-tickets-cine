@@ -693,8 +693,10 @@ input:focus-visible, select:focus-visible {
 
   .sheet__cell { position: relative; }
   .sheet__cell .ticket { box-shadow: none; }
-  /* Safari/iOS imprime la capa del efecto térmico sin transparencia (sale negra): sin ella. */
+  /* Safari/iOS imprime la capa del efecto térmico sin transparencia (sale negra). Imprimir la
+     reemplaza por una imagen de cada ticket; si no puede (sin conexión), sale sin esa capa. */
   .webkit-print .ticket--thermal::after { display: none; }
+  .sheet__cell .ticket-img { display: block; width: 49mm; height: 123mm; }
 
   /* Troquelado: línea punteada gris claro sobre el borde del ticket (49 × 123 mm).
      Hilo de 0.15 mm centrado en el borde (±0.075 mm); guiones de 0.5 mm con huecos de 0.5 mm.
