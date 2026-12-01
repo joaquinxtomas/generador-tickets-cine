@@ -24,7 +24,7 @@ Hay dos botones en la sección de la hoja:
   - Pedí la copia con **escala 100 % / tamaño real, en A4**. Los tickets se rasterizan a 600 dpi.
   - Si abrís `index.html` con doble clic (`file://`), algunos navegadores no pueden leer las fuentes térmicas para el PDF. En ese caso usá `dist/tickets-cine.html` (fuentes embebidas) o un servidor local.
 - **Imprimir**: abre el diálogo de impresión del navegador. Si la lista está vacía, imprime el ticket actual solo.
-  1. En el diálogo: papel **A4**, márgenes **ninguno**, escala **100 %** ("Tamaño real", nunca "Ajustar a la página") y activá **"Gráficos de fondo"**.
+  1. En el diálogo: papel **A4**, márgenes **ninguno** o predeterminados, escala **100 %** ("Tamaño real", nunca "Ajustar a la página") y activá **"Gráficos de fondo"**.
   2. Para guardar como PDF con el diálogo, elegí "Guardar como PDF" como destino. El ticket mide 49 × 123 mm, así que verificá con regla que la franja SALA mida 40.6 mm.
 
 El troquelado (línea punteada gris claro sobre el borde de cada ticket) aparece solo en la hoja impresa y en el PDF, no en la vista previa.

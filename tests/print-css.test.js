@@ -40,15 +40,16 @@ test('print: la UI queda oculta y solo se ve #print-area', () => {
   assert.match(appCss, /#print-area\s*\{\s*display:\s*none;?\s*\}/); // oculto en pantalla
 });
 
-test('print: hoja de exactamente 210 × 297 mm', () => {
-  assert.match(print, /--sheet-w:\s*210mm/);
-  assert.match(print, /--sheet-h:\s*297mm/);
+test('print: la hoja no fija 297 mm (Safari/iOS agrega márgenes y saldría una página en blanco)', () => {
   const sheet = rule(print, '.sheet');
-  assert.match(sheet, /width:\s*var\(--sheet-w\)/);
-  assert.match(sheet, /height:\s*var\(--sheet-h\)/);
-  assert.match(sheet, /box-sizing:\s*border-box/);
-  assert.match(sheet, /margin:\s*0;/);
-  assert.match(sheet, /overflow:\s*hidden/);
+  assert.match(sheet, /height:\s*auto/);
+  assert.doesNotMatch(sheet, /height:\s*var\(--sheet-h\)/);
+  assert.match(sheet, /margin:\s*0 auto/);
+  assert.match(sheet, /break-inside:\s*avoid/);
+  const [, top, bottom] = /padding:\s*([\d.]+)mm 0 ([\d.]+)mm/.exec(sheet).map(Number);
+  assert.ok(top >= 4 && bottom >= 4, 'el padding tiene que cubrir las marcas de corte (4 mm)');
+  // iOS imprime con márgenes de 12.7 mm (0.5"): quedan 271.6 mm útiles.
+  assert.ok(top + 2 * 123 + 6 + bottom <= 297 - 2 * 12.7 - 3, 'el bloque no entra con los márgenes de iOS');
 });
 
 test('print: grilla y separación coinciden con design/print-sheet.html', () => {
@@ -57,13 +58,12 @@ test('print: grilla y separación coinciden con design/print-sheet.html', () => 
     /grid-template-columns:\s*([^;]+);/,
     /grid-template-rows:\s*([^;]+);/,
     /gap:\s*([^;]+);/,
-    /place-content:\s*([^;]+);/,
     /display:\s*(grid);/
   ];
   const mine = rule(print, '.sheet');
   const theirs = rule(design, '.sheet');
   gridProps.forEach((re) => assert.equal(grab(mine, re), grab(theirs, re), String(re)));
-  ['--sheet-cols', '--sheet-rows', '--sheet-gap', '--sheet-w', '--sheet-h'].forEach((v) => {
+  ['--sheet-cols', '--sheet-rows', '--sheet-gap'].forEach((v) => {
     const re = new RegExp(v + ':\\s*([^;]+);');
     assert.equal(grab(print, re), grab(design, re), v);
   });

@@ -24,6 +24,11 @@ def inline_fonts(css):
 
     css = re.sub(r'url\("\.\./fonts/([\w-]+\.woff2)"\) format\("woff2"\),\s*url\("\.\./fonts/[\w-]+\.ttf"\) format\("truetype"\)', repl, css)
     assert "../fonts/" not in css, "quedó una fuente sin embeber"
+    # Texturas del efecto térmico (design/noise-*.png), relativas a design/ticket.css.
+    def png(m):
+        data = base64.b64encode((ROOT / "design" / m.group(1)).read_bytes()).decode()
+        return f'url("data:image/png;base64,{data}")'
+    css = re.sub(r'url\("([\w-]+\.png)"\)', png, css)
     return css
 
 

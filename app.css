@@ -665,19 +665,27 @@ input:focus-visible, select:focus-visible {
     --sheet-gap: 6mm;
   }
 
+  /* La hoja NO mide 210 × 297 mm fijos: Safari/iOS ignora @page { margin: 0 } y pone sus
+     márgenes de 12.7 mm (con URL y fecha). Una hoja fija no entraba: iOS la achicaba al 88 %
+     (tickets de 108 mm en vez de 123) y el sobrante caía en una página en blanco.
+     Con ancho y alto automáticos el bloque mide 10 + 2 × 123 + 6 + 4 = 266 mm (el padding
+     cubre las marcas de corte, que sobresalen 4 mm) y entra en los 271.6 mm útiles de iOS.
+     En Chrome (margen 0) los 10 mm de arriba dejan las marcas lejos del borde no imprimible. */
   .sheet {
     box-sizing: border-box;
-    width: var(--sheet-w);
-    height: var(--sheet-h);
-    margin: 0;
+    width: auto;
+    height: auto;
+    margin: 0 auto;
+    padding: 10mm 0 4mm;
     background: #fff;
     display: grid;
     grid-template-columns: repeat(var(--sheet-cols), 49mm);
     grid-template-rows: repeat(var(--sheet-rows), auto);
     gap: var(--sheet-gap);
-    place-content: center;
-    overflow: hidden;
+    justify-content: center;
+    align-content: start;
     break-after: page;
+    break-inside: avoid;
   }
   .sheet:last-child { break-after: auto; }
 
