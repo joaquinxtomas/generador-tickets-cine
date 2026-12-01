@@ -4,6 +4,8 @@
      en escala de grises, para no pasar límites de canvas de iOS con la hoja entera.
    - jsPDF coloca cada imagen en su posición exacta en mm y dibuja las marcas de corte
      y el troquelado como vectores.
+   - El efecto térmico se pinta en el canvas (paintThermal): html-to-image no dibuja la capa
+     ::after en Safari/iOS.
    - Las librerías se cargan la primera vez que se pide un PDF (una sola vez, promesa cacheada).
    Expuesta en window.TicketPdf. Depende de window.SheetLayout (js/sheet-layout.js).
    ========================================================================== */
@@ -87,6 +89,80 @@
       : canvas.toDataURL('image/jpeg', JPEG_QUALITY);
   }
 
+  /* ---- Efecto térmico dibujado en el canvas ----
+     html-to-image en Safari/iOS no dibuja la capa .ticket--thermal::after (motas y desvanecido),
+     así que el ticket se rasteriza sin esa capa (.ticket--raster) y la capa se pinta acá, igual en
+     todos los navegadores. Replica design/ticket.css: mismas texturas PNG, tamaños de tile y manchas. */
+  var NOISE_TILES_MM = [9, 14];        // background-size de las dos texturas en ticket.css
+  var FADES = [                        // radial-gradient(ellipse rx% ry% at cx% cy%, blanco a, transparent 70%)
+    { rx: 0.60, ry: 0.22, cx: 0.78, cy: 0.30, a: 0.28 },
+    { rx: 0.45, ry: 0.18, cx: 0.20, cy: 0.72, a: 0.22 }
+  ];
+  var BAND = { from: 0.62, peak: 0.70, to: 0.80, a: 0.12 };   // linear-gradient(90deg, …)
+
+  var noiseImgs = null;                // promesa cacheada de las texturas
+
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('No se pudo cargar ' + src.slice(0, 60))); };
+      img.src = src;
+    });
+  }
+
+  // URLs de las texturas tal como las resolvió el CSS (rutas en el sitio, data: en el archivo único).
+  function noiseUrls(node) {
+    var bg = root.getComputedStyle(node, '::after').backgroundImage || '';
+    var urls = [];
+    bg.replace(/url\(\s*["']?([^"')]+)["']?\s*\)/g, function (_, u) { urls.push(u); return _; });
+    return urls.slice(0, NOISE_TILES_MM.length);
+  }
+
+  // Si las texturas no cargan, el ticket sale igual (solo con el desvanecido): nunca frena el PDF.
+  function loadNoise(node) {
+    if (!noiseImgs) {
+      var urls = api.noiseUrls(node);
+      noiseImgs = (urls.length === NOISE_TILES_MM.length
+        ? Promise.all(urls.map(function (u) { return api.loadImage(u); }))
+        : Promise.reject(new Error('Sin texturas térmicas en el CSS'))
+      ).catch(function (err) {
+        noiseImgs = null;
+        if (root.console && console.warn) console.warn(err);
+        return [];
+      });
+    }
+    return noiseImgs;
+  }
+
+  function paintThermal(canvas, imgs) {
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width, h = canvas.height, pxmm = w / 49;
+    imgs.forEach(function (img, i) {
+      var tile = NOISE_TILES_MM[i] * pxmm;
+      for (var y = 0; y < h; y += tile) {
+        for (var x = 0; x < w; x += tile) ctx.drawImage(img, x, y, tile, tile);
+      }
+    });
+    FADES.forEach(function (f) {
+      ctx.save();
+      ctx.translate(f.cx * w, f.cy * h);
+      ctx.scale(f.rx * w, f.ry * h);
+      var g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, 'rgba(255,255,255,' + f.a + ')');
+      g.addColorStop(0.7, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    });
+    var b = ctx.createLinearGradient(0, 0, w, 0);
+    b.addColorStop(BAND.from, 'rgba(255,255,255,0)');
+    b.addColorStop(BAND.peak, 'rgba(255,255,255,' + BAND.a + ')');
+    b.addColorStop(BAND.to, 'rgba(255,255,255,0)');
+    ctx.fillStyle = b;
+    ctx.fillRect(0, 0, w, h);
+  }
+
   // Rasteriza un nodo .ticket a ~600 dpi. Safari a veces sale en blanco o incompleto la primera vez:
   // en el primer ticket se renderiza una vez de más y se descarta.
   function rasterize(node, state) {
@@ -96,12 +172,17 @@
       height: 123 * PX_PER_MM,
       backgroundColor: '#ffffff'
     };
+    var thermal = node.classList.contains('ticket--thermal');
+    var noise = thermal ? loadNoise(node) : Promise.resolve(null);
+    node.classList.add('ticket--raster');     // sin la capa CSS: se pinta en el canvas
     function run() { return root.htmlToImage.toCanvas(node, opts); }
     var warm = state.warm ? Promise.resolve() : run().then(function (c) {
       releaseCanvas(c);
       state.warm = true;
     });
-    return warm.then(run).then(function (canvas) {
+    return Promise.all([noise, warm.then(run)]).then(function (r) {
+      var canvas = r[1];
+      if (r[0]) paintThermal(canvas, r[0]);
       var url = toGrayImage(canvas);
       releaseCanvas(canvas);
       return url;
@@ -209,13 +290,16 @@
     return Promise.resolve(downloadBlob(doc.output('blob'), name));
   }
 
-  root.TicketPdf = {
+  var api = root.TicketPdf = {
     CDN: CDN,
     DPI: DPI,
     ensureLibs: ensureLibs,
     exportSheets: exportSheets,
     rasterTickets: rasterTickets,
     deliver: deliver,
-    downloadBlob: downloadBlob
+    downloadBlob: downloadBlob,
+    loadImage: loadImage,          // reemplazables en tests (jsdom no carga imágenes ni
+    noiseUrls: noiseUrls,          // calcula estilos de ::after)
+    paintThermal: paintThermal
   };
 })(typeof window !== 'undefined' ? window : globalThis);

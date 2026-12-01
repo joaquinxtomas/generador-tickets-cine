@@ -28,7 +28,7 @@ async function load(opts) {
   const w = dom.window;
   // jsdom se presenta como AppleWebKit: por defecto se simula Chrome (opts.ua para Safari/iOS).
   Object.defineProperty(w.navigator, 'userAgent', { configurable: true, value: opts.ua || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' });
-  const log = { images: [], pages: 1, lines: 0, toCanvas: [], shares: [], downloads: [], opened: [] };
+  const log = { images: [], pages: 1, lines: 0, toCanvas: [], shares: [], downloads: [], opened: [], drawn: [], fades: 0 };
   w.print = () => { w.__printed = (w.__printed || 0) + 1; };
   w.confirm = () => true;
 
@@ -49,9 +49,14 @@ async function load(opts) {
   const fakeCanvas = () => ({
     width: 1157, height: 2906,
     getContext() {
+      const grad = () => ({ addColorStop() {} });
       return {
         getImageData(x, y, ww, hh) { return { data: new Uint8ClampedArray(16), width: ww, height: hh }; },
-        putImageData() {}
+        putImageData() {},
+        drawImage(img, x, y, dw, dh) { log.drawn.push({ img, x, y, w: dw, h: dh }); },
+        createRadialGradient() { log.fades++; return grad(); },
+        createLinearGradient() { log.fades++; return grad(); },
+        save() {}, restore() {}, translate() {}, scale() {}, fillRect() {}
       };
     },
     toDataURL(type) { return 'data:' + type + ';base64,AAAA'; }
@@ -69,6 +74,9 @@ async function load(opts) {
   ['data/cinemas.js', 'js/generator.js', 'js/sheet-layout.js', 'js/pdf-export.js', 'app.js'].forEach((f) => {
     w.eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
   });
+  // Texturas del efecto térmico: jsdom no calcula ::after ni carga imágenes.
+  w.TicketPdf.noiseUrls = () => ['noise-fine.png', 'noise-coarse.png'];
+  w.TicketPdf.loadImage = (u) => Promise.resolve({ src: u });
   return { w, d: w.document, errors, log };
 }
 
@@ -271,4 +279,40 @@ test('Imprimir en Safari/iOS: sin efecto térmico no rasteriza; sin conexión im
   await waitPrinted(w);
   assert.equal(d.querySelectorAll('#print-area .ticket').length, 1, 'queda el ticket HTML (sin capa térmica por CSS)');
   assert.match(q(d, '#pdf-status').textContent, /Sin conexión/);
+});
+
+test('PDF: el efecto térmico se pinta en el canvas (Safari no dibuja la capa ::after)', { skip }, async () => {
+  const { w, d, log } = await load();
+  await addTickets(w, d, 1);
+  q(d, '#btn-pdf').click();
+  await waitDone(d);
+  const ticket = log.toCanvas[log.toCanvas.length - 1].node;
+  assert.ok(ticket.classList.contains('ticket--raster'), 'se rasteriza sin la capa CSS');
+  // canvas 1157 px = 49 mm: tiles de 9 y 14 mm cubren el ticket entero.
+  const fine = log.drawn.filter((c) => c.img.src === 'noise-fine.png');
+  const coarse = log.drawn.filter((c) => c.img.src === 'noise-coarse.png');
+  near(fine[0].w, 1157 / 49 * 9);
+  near(coarse[0].w, 1157 / 49 * 14);
+  assert.equal(fine.length, Math.ceil(1157 / fine[0].w) * Math.ceil(2906 / fine[0].w));
+  assert.equal(log.fades, 3, 'dos manchas y la banda');
+});
+
+test('PDF: sin efecto térmico no se pinta nada; si las texturas fallan el PDF sale igual', { skip }, async () => {
+  let { w, d, log } = await load();
+  q(d, '#f-thermal').checked = false;
+  fire(w, q(d, '#f-thermal'), 'change');
+  await addTickets(w, d, 1);
+  q(d, '#btn-pdf').click();
+  await waitDone(d);
+  assert.equal(log.drawn.length, 0);
+  assert.equal(log.fades, 0);
+
+  ({ w, d, log } = await load());
+  w.TicketPdf.loadImage = () => Promise.reject(new Error('sin red'));
+  w.console.warn = () => {};
+  await addTickets(w, d, 1);
+  q(d, '#btn-pdf').click();
+  await waitDone(d);
+  assert.equal(log.images.length, 1, 'el PDF se arma igual');
+  assert.equal(log.fades, 3, 'queda el desvanecido');
 });

@@ -640,6 +640,8 @@ input:focus-visible, select:focus-visible {
   pointer-events: none;
 }
 .pdf-stage .ticket { box-shadow: none; }
+/* Al rasterizar, la capa térmica la pinta js/pdf-export.js en el canvas (Safari no la dibuja). */
+.pdf-stage .ticket--raster::after { display: none; }
 
 /* ==========================================================================
    Impresión: solo las hojas A4 (área #print-area). Grilla 3 × 2 de
